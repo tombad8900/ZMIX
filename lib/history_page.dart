@@ -3,8 +3,8 @@ import 'package:flutter/foundation.dart' show kIsWeb;
 import 'package:flutter/material.dart';
 import 'package:intl/intl.dart';
 
+import 'external_video_launcher.dart';
 import 'models.dart';
-import 'player_page.dart';
 import 'storage.dart';
 import 'youtube_service.dart';
 
@@ -26,7 +26,8 @@ class _HistoryPageState extends State<HistoryPage> {
     if (kIsWeb) {
       ScaffoldMessenger.of(context).showSnackBar(
         const SnackBar(
-            content: Text('التشغيل مش متاح في معاينة الويب - بيشتغل على الموبايل')),
+          content: Text('التشغيل مش متاح في معاينة الويب - بيشتغل على الموبايل'),
+        ),
       );
       return;
     }
@@ -41,19 +42,20 @@ class _HistoryPageState extends State<HistoryPage> {
         playlistName: entry.playlistName,
       );
       if (!mounted) return;
-      await Navigator.of(context).push(
-        MaterialPageRoute(
-          builder: (_) => PlayerPage(
-            title: entry.title,
-            streamUrl: stream.url,
-            qualityLabel: stream.quality,
+      final launched = await launchExternalVideo(stream.url);
+      if (!launched && mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          const SnackBar(
+            content: Text('مفيش مشغل فيديو خارجي مناسب على الجهاز'),
           ),
-        ),
-      );
+        );
+      }
     } catch (_) {
       if (mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
-          const SnackBar(content: Text('مش قادرين نشغّل الفيديو ده دلوقتي.')),
+          const SnackBar(
+            content: Text('مش قادرين نشغّل الفيديو ده دلوقتي.'),
+          ),
         );
       }
     } finally {
@@ -115,7 +117,10 @@ class _HistoryPageState extends State<HistoryPage> {
                 final entry = history[i];
                 final resolving = _resolvingId == entry.videoId;
                 return ListTile(
-                  contentPadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 6),
+                  contentPadding: const EdgeInsets.symmetric(
+                    horizontal: 16,
+                    vertical: 6,
+                  ),
                   onTap: () => _replay(entry),
                   leading: ClipRRect(
                     borderRadius: BorderRadius.circular(10),
@@ -147,7 +152,10 @@ class _HistoryPageState extends State<HistoryPage> {
                         if (entry.playlistName.isNotEmpty) entry.playlistName,
                         DateFormat('d MMM، h:mm a', 'ar').format(entry.playedAt),
                       ].join(' · '),
-                      style: const TextStyle(fontSize: 11.5, color: Color(0xFF8E8E9A)),
+                      style: const TextStyle(
+                        fontSize: 11.5,
+                        color: Color(0xFF8E8E9A),
+                      ),
                     ),
                   ),
                   trailing: resolving

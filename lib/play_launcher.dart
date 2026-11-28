@@ -1,8 +1,8 @@
 import 'package:flutter/foundation.dart' show kIsWeb;
 import 'package:flutter/material.dart';
 
+import 'external_video_launcher.dart';
 import 'models.dart';
-import 'player_page.dart';
 import 'storage.dart';
 import 'youtube_service.dart';
 
@@ -10,8 +10,8 @@ import 'youtube_service.dart';
 /// instead of resolving YouTube (CORS blocks resolution in web previews).
 const String kDemoStreamUrl = String.fromEnvironment('DEMO_STREAM_URL');
 
-/// Resolve and play a library video, recording history first. Shared by the
-/// home shelves and the playlist grid so both launch the player identically.
+/// Resolve and launch a library video, recording history first. Shared by the
+/// home shelves and the playlist grid so both launch videos identically.
 Future<void> playLibraryVideo(
   BuildContext context, {
   required LibraryStore store,
@@ -20,14 +20,14 @@ Future<void> playLibraryVideo(
 }) async {
   // Entries with missing metadata still get a normal playback attempt:
   // YouTube supplies no per-entry reason marker for untitled entries, so
-  // absence of a title does not establish unavailability. If the stream
-  // truly cannot be resolved, the existing error path below says so.
+  // absence of a title does not establish unavailability. If the stream truly
+  // cannot be resolved, the existing error path below says so.
   if (kIsWeb) {
-    // The web preview has no media_kit backend; playback is Android-only.
+    // The web preview has no Android external-player bridge.
     ScaffoldMessenger.of(context).showSnackBar(
       const SnackBar(
-          content:
-              Text('التشغيل مش متاح في معاينة الويب - بيشتغل على الموبايل')),
+        content: Text('التشغيل مش متاح في معاينة الويب - بيشتغل على الموبايل'),
+      ),
     );
     return;
   }
@@ -43,27 +43,21 @@ Future<void> playLibraryVideo(
       playlistName: playlist.name,
     );
     if (!context.mounted) return;
-    await Navigator.of(context).push(
-      MaterialPageRoute(
-        builder: (_) => PlayerPage(
-          title: video.title,
-          streamUrl: stream.url,
-          qualityLabel: stream.quality,
-          videoId: video.id,
-          siblings: playlist.videos,
-          videoIndex:
-              playlist.videos.indexWhere((v) => v.id == video.id),
-          store: store,
-          playlistName: playlist.name,
+    final launched = await launchExternalVideo(stream.url);
+    if (!launched && context.mounted) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(
+          content: Text('مفيش مشغل فيديو خارجي مناسب على الجهاز'),
         ),
-      ),
-    );
+      );
+    }
   } catch (_) {
     if (context.mounted) {
       ScaffoldMessenger.of(context).showSnackBar(
         const SnackBar(
-          content:
-              Text('مش قادرين نشغّل الفيديو ده دلوقتي. يوتيوب ممكن يكون حاجبه مؤقتًا.'),
+          content: Text(
+            'مش قادرين نشغّل الفيديو ده دلوقتي. يوتيوب ممكن يكون حاجبه مؤقتًا.',
+          ),
         ),
       );
     }
