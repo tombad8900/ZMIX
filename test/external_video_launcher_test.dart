@@ -31,7 +31,10 @@ void main() {
     TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger
         .setMockMethodCallHandler(_externalVideoChannel, (_) async => false);
 
-    expect(await launchExternalVideo('https://media.example/video.mp4'), isFalse);
+    expect(
+      await launchExternalVideo('https://media.example/video.mp4'),
+      isFalse,
+    );
   });
 
   test('returns false when the platform bridge is unavailable', () async {
